@@ -4,12 +4,19 @@ import id.my.javrocksmp.javrockdungeonmobs.JavrockDungeonMobs;
 import id.my.javrocksmp.javrockdungeonmobs.managers.ItemManager;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class DungeonCombatListener implements Listener {
@@ -20,7 +27,7 @@ public class DungeonCombatListener implements Listener {
         this.plugin = plugin;
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onMobDeath(EntityDeathEvent event) {
         LivingEntity entity = event.getEntity();
         Integer lvl = entity.getPersistentDataContainer().get(plugin.getDungeonManager().mobLevelKey, PersistentDataType.INTEGER);
@@ -31,6 +38,7 @@ public class DungeonCombatListener implements Listener {
 
         event.getDrops().clear();
 
+        List<ItemStack> generatedDrops = new ArrayList<>();
         ItemManager im = plugin.getItemManager();
         ConfigurationSection dropsSec = plugin.getConfig().getConfigurationSection("drops");
         if (dropsSec != null) {
@@ -57,13 +65,29 @@ public class DungeonCombatListener implements Listener {
 
                     ItemStack dropItem = im.createDropItem(key, amt);
                     if (dropItem != null) {
-                        event.getDrops().add(dropItem);
+                        generatedDrops.add(dropItem);
                     }
                 }
             }
         }
 
-        plugin.getDungeonManager().onDungeonMobDeath(entity, entity.getKiller());
+        // Auto-inventory drop to killer; overflow drops to ground
+        Player killer = entity.getKiller();
+        List<ItemStack> remaining = new ArrayList<>();
+        for (ItemStack drop : generatedDrops) {
+            if (drop == null || drop.getType().isAir()) continue;
+            if (killer != null) {
+                HashMap<Integer, ItemStack> overflow = killer.getInventory().addItem(drop);
+                if (!overflow.isEmpty()) {
+                    remaining.addAll(overflow.values());
+                }
+            } else {
+                remaining.add(drop);
+            }
+        }
+        event.getDrops().addAll(remaining);
+
+        plugin.getDungeonManager().onDungeonMobDeath(entity, killer);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -83,24 +107,5 @@ public class DungeonCombatListener implements Listener {
             event.setKeepLevel(true);
             event.setDroppedExp(0);
         }
-    }
-
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void onMobDeathAutoInv(EntityDeathEvent event) {
-        Player killer = event.getEntity().getKiller();
-        if (killer == null) return;
-        var zm = plugin.getZoneManager();
-        if (zm.getDungeonLevelAt(event.getEntity().getLocation()) == -1) return;
-
-        java.util.List<ItemStack> remaining = new java.util.ArrayList<>();
-        for (ItemStack drop : new java.util.ArrayList<>(event.getDrops())) {
-            if (drop == null || drop.getType().isAir()) continue;
-            java.util.HashMap<Integer, ItemStack> overflow = killer.getInventory().addItem(drop);
-            if (!overflow.isEmpty()) {
-                remaining.addAll(overflow.values());
-            }
-        }
-        event.getDrops().clear();
-        event.getDrops().addAll(remaining);
     }
 }
