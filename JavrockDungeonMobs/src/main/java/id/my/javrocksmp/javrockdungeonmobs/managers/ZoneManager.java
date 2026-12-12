@@ -194,32 +194,32 @@ public class ZoneManager {
 
     public void setLobbyGateLocation(Location loc) {
         this.lobbyGateLocation = loc.clone();
-        if (locationsConfig != null) {
-            locationsConfig.set("gates.lobby", serializeLoc(loc));
+        if (data != null) {
+            data.set("gates.lobby", serializeLoc(loc));
             saveLocations();
         }
     }
 
     public Location getLobbyGateLocation() {
         if (lobbyGateLocation != null) return lobbyGateLocation;
-        if (locationsConfig != null && locationsConfig.isConfigurationSection("gates.lobby")) {
-            lobbyGateLocation = deserializeLoc(locationsConfig.getConfigurationSection("gates.lobby"));
+        if (data != null && data.isString("gates.lobby")) {
+            lobbyGateLocation = deserializeLoc(data.getString("gates.lobby"));
         }
         return lobbyGateLocation;
     }
 
     public void setPermanentDungeon1Gate(Location loc) {
         this.permanentDungeon1Gate = loc.clone();
-        if (locationsConfig != null) {
-            locationsConfig.set("gates.dungeon1", serializeLoc(loc));
+        if (data != null) {
+            data.set("gates.dungeon1", serializeLoc(loc));
             saveLocations();
         }
     }
 
     public Location getPermanentDungeon1Gate() {
         if (permanentDungeon1Gate != null) return permanentDungeon1Gate;
-        if (locationsConfig != null && locationsConfig.isConfigurationSection("gates.dungeon1")) {
-            permanentDungeon1Gate = deserializeLoc(locationsConfig.getConfigurationSection("gates.dungeon1"));
+        if (data != null && data.isString("gates.dungeon1")) {
+            permanentDungeon1Gate = deserializeLoc(data.getString("gates.dungeon1"));
         }
         return permanentDungeon1Gate;
     }
